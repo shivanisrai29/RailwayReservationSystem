@@ -1,13 +1,9 @@
-
-import frontend.LoginFrame;
+import frontend.AppWindow;
 
 import javax.swing.SwingUtilities;
 
 public class Main {
-
     public static void main(String[] args) {
-
-        SwingUtilities.invokeLater(LoginFrame::new);
-
+        SwingUtilities.invokeLater(AppWindow::start);
     }
 }
