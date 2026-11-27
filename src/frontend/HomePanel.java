@@ -16,21 +16,23 @@ public class HomePanel extends JPanel {
         String first = Session.fullName.isEmpty() ? "Traveller" : Session.fullName.split(" ")[0];
         UI.put(this, UI.pageHeader("Welcome, " + first, "Plan your next journey in just a few clicks."), 0);
 
-        // ----- quick search -----
+        // ----- quick search: station dropdowns + calendar -----
         UI.Card search = new UI.Card(new BorderLayout(0, 16), 24);
         search.add(UI.label("Quick Search", Theme.HEADING, Theme.WALNUT), BorderLayout.NORTH);
 
-        JTextField from = UI.field(), to = UI.field(), date = UI.field();
-        date.setText(SearchPanel.defaultDate());
+        JComboBox<String> from = StationPicker.create();
+        JComboBox<String> to = StationPicker.create();
+        DatePicker date = new DatePicker();
         JButton go = UI.button("Search Trains", UI.PRIMARY);
-        go.addActionListener(e -> SearchPanel.search(from.getText(), to.getText(), date.getText()));
+        go.addActionListener(e -> SearchPanel.search(
+                StationPicker.value(from), StationPicker.value(to), date.getText()));
         JPanel goWrap = UI.panel(new BorderLayout());
         goWrap.add(go, BorderLayout.SOUTH);          // sits level with the bottom of the fields
 
         JPanel row = UI.panel(new GridLayout(1, 4, 16, 0));
         row.add(UI.labeled("From", from));
         row.add(UI.labeled("To", to));
-        row.add(UI.labeled("Date (dd-MM-yyyy)", date));
+        row.add(UI.labeled("Journey date", date));
         row.add(goWrap);
         search.add(row, BorderLayout.CENTER);
         UI.put(this, UI.fixHeight(search), 8);
