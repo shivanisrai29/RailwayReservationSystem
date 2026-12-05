@@ -11,6 +11,7 @@ import java.util.Map;
 public class Session {
 
     // Logged-in user
+    public static int userId;
     public static String fullName = "", username = "", email = "";
 
     // Journey chosen so far

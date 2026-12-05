@@ -1,7 +1,9 @@
 package frontend;
 
 import model.Train;
-import utils.SampleData;
+import backend.TrainService;
+import java.sql.SQLException;
+import java.util.List;
 import utils.Session;
 import utils.Theme;
 
@@ -21,9 +23,32 @@ public class AvailableTrainsPanel extends JPanel {
         UI.put(this, UI.label("Sample timetable for demonstration. These are not live railway schedules.",
                 Theme.SMALL, Theme.MUTED), 0);
 
-        for (Train t : SampleData.trainsFor(Session.source, Session.destination)) {
+        try {
+    TrainService trainService = new TrainService();
+    System.out.println("Searching route: [" 
+        + Session.source + "] to [" + Session.destination + "]");
+    List<Train> trains = trainService.searchTrains(
+            Session.source,
+            Session.destination
+    );
+
+    if (trains.isEmpty()) {
+        UI.put(this,
+                UI.label("No trains found for this route.",
+                        Theme.BODY, Theme.MUTED), 12);
+    } else {
+        for (Train t : trains) {
             UI.put(this, trainRow(t), 12);
         }
+    }
+
+} catch (SQLException e) {
+    e.printStackTrace();
+
+    UI.put(this,
+            UI.label("Unable to load trains from database.",
+                    Theme.BODY, Theme.MUTED), 12);
+}
 
         JButton back = UI.button("Back to Search", UI.SECONDARY);
         back.addActionListener(e -> AppWindow.showSearch());

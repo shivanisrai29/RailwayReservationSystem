@@ -27,3 +27,13 @@ bin/
 
 ### Mac OS ###
 .DS_Store
+
+# Environment variables and secrets
+.env
+*.env
+
+# Log files
+*.log
+
+# Compiled Java files
+*.class

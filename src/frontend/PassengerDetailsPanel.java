@@ -5,10 +5,13 @@ import utils.Session;
 import utils.Theme;
 
 import javax.swing.*;
+
+import backend.BookingService;
+import backend.PNRService;
+
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.ThreadLocalRandom;
 
 public class PassengerDetailsPanel extends JPanel {
 
@@ -110,46 +113,82 @@ public class PassengerDetailsPanel extends JPanel {
     }
 
     private void onConfirm() {
-        List<String[]> list = new ArrayList<>();
+    List<String[]> list = new ArrayList<>();
 
-        for (int i = 0; i < Session.seats.size(); i++) {
-            String name = names.get(i).getText().trim();
-            String ageText = ages.get(i).getText().trim();
+    for (int i = 0; i < Session.seats.size(); i++) {
+        String name = names.get(i).getText().trim();
+        String ageText = ages.get(i).getText().trim();
 
-            if (!name.matches("[A-Za-z ]{2,40}")) {
-                UI.warn("Traveller " + (i + 1) + ": enter a valid name (letters and spaces only).");
-                return;
-            }
-            int age;
-            try {
-                age = Integer.parseInt(ageText);
-            } catch (NumberFormatException ex) {
-                age = -1;
-            }
-            if (age < 1 || age > 120) {
-                UI.warn("Traveller " + (i + 1) + ": enter an age between 1 and 120.");
-                return;
-            }
-            list.add(new String[]{Session.seats.get(i), UI.titleCase(name),
-                    String.valueOf(age), (String) genders.get(i).getSelectedItem()});
-        }
-
-        if (!phone.getText().trim().matches("[6-9][0-9]{9}")) {
-            UI.warn("Enter a valid 10-digit mobile number.");
-            return;
-        }
-        if (!email.getText().trim().matches("[A-Za-z0-9_.+-]+@[A-Za-z0-9-]+([.][A-Za-z0-9-]+)+")) {
-            UI.warn("Enter a valid email address.");
+        if (!name.matches("[A-Za-z ]{2,40}")) {
+            UI.warn("Traveller " + (i + 1)
+                    + ": enter a valid name.");
             return;
         }
 
-        String pnr = String.valueOf(ThreadLocalRandom.current().nextLong(1_000_000_000L, 10_000_000_000L));
-        Booking booking = new Booking(pnr, Session.train.number, Session.train.name,
-                Session.source, Session.destination, Session.date,
-                Session.train.departure, Session.train.arrival, list, Session.total);
+        int age;
+        try {
+            age = Integer.parseInt(ageText);
+        } catch (NumberFormatException ex) {
+            age = -1;
+        }
 
-        Session.bookings.add(0, booking);
-        Session.lastBooking = booking;
-        AppWindow.showConfirmation();
+        if (age < 1 || age > 120) {
+            UI.warn("Traveller " + (i + 1)
+                    + ": enter an age between 1 and 120.");
+            return;
+        }
+
+        list.add(new String[]{
+                Session.seats.get(i),
+                UI.titleCase(name),
+                String.valueOf(age),
+                (String) genders.get(i).getSelectedItem()
+        });
+    }
+
+    if (!phone.getText().trim().matches("[6-9][0-9]{9}")) {
+        UI.warn("Enter a valid 10-digit mobile number.");
+        return;
+    }
+
+    if (!email.getText().trim().matches(
+            "[A-Za-z0-9_.+-]+@[A-Za-z0-9-]+([.][A-Za-z0-9-]+)+")) {
+        UI.warn("Enter a valid email address.");
+        return;
+    }
+
+    try {
+        PNRService pnrService = new PNRService();
+        BookingService bookingService = new BookingService();
+
+        String pnr = pnrService.generatePNR();
+
+        Booking booking = new Booking(
+                pnr,
+                Session.train.number,
+                Session.train.name,
+                Session.source,
+                Session.destination,
+                Session.date,
+                Session.train.departure,
+                Session.train.arrival,
+                list,
+                Session.total
+        );
+
+        boolean saved = bookingService.saveBooking(
+                booking, Session.userId
+        );
+
+        if (saved) {
+            Session.bookings.add(0, booking);
+            Session.lastBooking = booking;
+            AppWindow.showConfirmation();
+        }
+
+    } catch (java.sql.SQLException ex) {
+        ex.printStackTrace();
+        UI.warn("Booking failed: " + ex.getMessage());
+    }
     }
 }

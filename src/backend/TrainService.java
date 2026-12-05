@@ -1,63 +1,73 @@
 package backend;
 
 import db.DBConnection;
+import model.Train;
+
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 
 public class TrainService {
 
-    public void searchTrains(String source, String destination) {
+    public List<Train> searchTrains(String source, String destination)
+            throws SQLException {
 
-        String sql = "SELECT train_id, train_name, source, destination, "
-                + "total_seats, available_seats, fare "
+        List<Train> trains = new ArrayList<>();
+
+        String sql = "SELECT train_id, train_name, "
+                + "departure_time, arrival_time, duration, fare "
                 + "FROM trains "
                 + "WHERE LOWER(TRIM(source)) = LOWER(?) "
-                + "AND LOWER(TRIM(destination)) = LOWER(?)";
+                + "AND LOWER(TRIM(destination)) = LOWER(?) "
+                + "AND available_seats > 0";
 
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
 
             ps.setString(1, source.trim());
             ps.setString(2, destination.trim());
-            System.out.println("DEBUG SQL:"+ps);
 
             try (ResultSet rs = ps.executeQuery()) {
 
-                boolean found = false;
-
-                System.out.println("\n===== AVAILABLE TRAINS =====");
-
                 while (rs.next()) {
-                    found = true;
 
-                    System.out.println("Train ID: "
-                            + rs.getInt("train_id"));
-                    System.out.println("Train Name: "
-                            + rs.getString("train_name"));
-                    System.out.println("Source: "
-                            + rs.getString("source"));
-                    System.out.println("Destination: "
-                            + rs.getString("destination"));
-                    System.out.println("Total Seats: "
-                            + rs.getInt("total_seats"));
-                    System.out.println("Available Seats: "
-                            + rs.getInt("available_seats"));
-                    System.out.println("Ticket Fare: Rs. "
-                            + rs.getDouble("fare"));
+                    String trainNumber =
+                            String.valueOf(rs.getInt("train_id"));
 
-                    System.out.println("-------------------------");
-                }
+                    String trainName =
+                            rs.getString("train_name");
 
-                if (!found) {
-                    System.out.println("No trains found for this route!");
+                    String departure =
+                            rs.getTime("departure_time").toString()
+                                    .substring(0, 5);
+
+                    String arrival =
+                            rs.getTime("arrival_time").toString()
+                                    .substring(0, 5);
+
+                    String duration =
+                            rs.getString("duration");
+
+                    int fare =
+                            (int) Math.round(rs.getDouble("fare"));
+
+                    Train train = new Train(
+                            trainNumber,
+                            trainName,
+                            departure,
+                            arrival,
+                            duration,
+                            fare
+                    );
+
+                    trains.add(train);
                 }
             }
-
-        } catch (SQLException e) {
-            System.out.println("Train search error: " + e.getMessage());
-            e.printStackTrace();
         }
+
+        return trains;
     }
 }

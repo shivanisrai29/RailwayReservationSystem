@@ -1,6 +1,6 @@
 package frontend;
 
-import utils.Session;
+//import utils.Session;
 import utils.Theme;
 
 import javax.swing.*;
@@ -49,38 +49,56 @@ public class RegisterPanel extends JPanel {
     }
 
     private void doRegister() {
-        String name = nameField.getText().trim();
-        String email = emailField.getText().trim();
-        String user = userField.getText().trim().toLowerCase();
-        String pass = new String(passField.getPassword());
-        String confirm = new String(confirmField.getPassword());
+    String name = nameField.getText().trim();
+    String email = emailField.getText().trim();
+    String user = userField.getText().trim().toLowerCase();
+    String pass = new String(passField.getPassword());
+    String confirm = new String(confirmField.getPassword());
 
-        if (name.isEmpty() || email.isEmpty() || user.isEmpty() || pass.isEmpty() || confirm.isEmpty()) {
-            UI.warn("Please fill in every field.");
-            return;
-        }
-        if (!email.matches("[A-Za-z0-9_.+-]+@[A-Za-z0-9-]+([.][A-Za-z0-9-]+)+")) {
-            UI.warn("Please enter a valid email address.");
-            return;
-        }
-        if (!user.matches("[a-z0-9_]{4,}")) {
-            UI.warn("Username needs at least 4 characters: letters, numbers or underscore.");
-            return;
-        }
-        if (pass.length() < 6) {
-            UI.warn("Password must be at least 6 characters.");
-            return;
-        }
-        if (!pass.equals(confirm)) {
-            UI.warn("The two passwords do not match.");
-            return;
-        }
-        if (Session.accounts.containsKey(user)) {
-            UI.warn("That username is already taken.");
-            return;
-        }
-        Session.accounts.put(user, new String[]{pass, UI.titleCase(name), email});
-        UI.info("Account created! Please log in.");
-        AppWindow.showLogin();
+    if (name.isEmpty() || email.isEmpty() || user.isEmpty()
+            || pass.isEmpty() || confirm.isEmpty()) {
+        UI.warn("Please fill in every field.");
+        return;
     }
+
+    if (!email.matches("[A-Za-z0-9_.+-]+@[A-Za-z0-9-]+([.][A-Za-z0-9-]+)+")) {
+        UI.warn("Please enter a valid email address.");
+        return;
+    }
+
+    if (!user.matches("[a-z0-9_]{4,}")) {
+        UI.warn("Username needs at least 4 characters.");
+        return;
+    }
+
+    if (pass.length() < 6) {
+        UI.warn("Password must be at least 6 characters.");
+        return;
+    }
+
+    if (!pass.equals(confirm)) {
+        UI.warn("The two passwords do not match.");
+        return;
+    }
+
+    try {
+        backend.UserService service = new backend.UserService();
+
+        boolean registered = service.registerUser(
+                UI.titleCase(name), email, user, pass
+        );
+
+        if (registered) {
+            UI.info("Account created! Please log in.");
+            AppWindow.showLogin();
+        }
+
+    } catch (java.sql.SQLIntegrityConstraintViolationException ex) {
+        UI.warn("Username or email is already registered.");
+
+    } catch (java.sql.SQLException ex) {
+        ex.printStackTrace();
+        UI.warn("Registration failed. Please check database connection.");
+    }
+}
 }

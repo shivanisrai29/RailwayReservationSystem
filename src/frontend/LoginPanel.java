@@ -41,21 +41,31 @@ public class LoginPanel extends JPanel {
     }
 
     private void doLogin() {
-        String user = userField.getText().trim().toLowerCase();
-        String pass = new String(passField.getPassword());
+    String user = userField.getText().trim().toLowerCase();
+    String pass = new String(passField.getPassword());
 
-        if (user.isEmpty() || pass.isEmpty()) {
-            UI.warn("Please enter your username and password.");
-            return;
-        }
-        String[] account = Session.accounts.get(user);
-        if (account == null || !account[0].equals(pass)) {
-            UI.warn("Incorrect username or password.");
-            return;
-        }
-        Session.username = user;
-        Session.fullName = account[1];
-        Session.email = account[2];
-        AppWindow.showHome();
+    if (user.isEmpty() || pass.isEmpty()) {
+        UI.warn("Please enter your username and password.");
+        return;
     }
+
+    try {
+        backend.UserService service = new backend.UserService();
+
+        System.out.println("LOGIN BUTTON CONNECTED TO USERSERVICE");
+
+        boolean valid = service.loginUser(user, pass);
+
+        if (valid) {
+            UI.info("Login successful!");
+            AppWindow.showHome();
+        } else {
+            UI.warn("Incorrect username or password.");
+        }
+
+    } catch (java.sql.SQLException ex) {
+        ex.printStackTrace();
+        UI.warn("Database connection failed.");
+    }
+}
 }

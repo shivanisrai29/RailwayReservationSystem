@@ -7,19 +7,22 @@ import java.sql.SQLException;
 public class DBConnection {
 
     private static final String URL =
-    "jdbc:mysql://127.0.0.1:3306/RailwayDB";
-
-    private static final String USER =
-        "railway_app";
-
-    private static final String PASSWORD =
-        "RailwayApp123!";
+            "jdbc:mysql://127.0.0.1:3306/RailwayDB";
 
     public static Connection getConnection()
             throws SQLException {
 
+        String user = System.getenv("RAILWAY_DB_USER");
+        String password = System.getenv("RAILWAY_DB_PASSWORD");
+
+        if (user == null || password == null) {
+            throw new SQLException(
+                "Database environment variables are missing."
+            );
+        }
+
         return DriverManager.getConnection(
-            URL, USER, PASSWORD
+                URL, user, password
         );
     }
 
@@ -27,21 +30,7 @@ public class DBConnection {
 
         try (Connection con = getConnection()) {
 
-            System.out.println(
-                "Railway Database Connected Successfully!"
-            );
-            var ps = con.prepareStatement("SELECT train_id, train_name, source, destination FROM trains");
-
-            var rs = ps.executeQuery();
-
-            while (rs.next()) {
-                 System.out.println(
-                      rs.getInt("train_id") + " | "
-                      + rs.getString("train_name") + " | "
-                      + rs.getString("source") + " | "
-                      + rs.getString("destination")
-    );
-}
+            System.out.println("Railway Database Connected Successfully! "+ con.getCatalog());
 
         } catch (SQLException e) {
 
